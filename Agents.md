@@ -1,5 +1,7 @@
 # Agents
 
+## Agent Architecture
+
 ```mermaid
 flowchart TD
   U[User / Frontend] --> O[Global Orchestrator]
