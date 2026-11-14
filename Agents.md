@@ -6,10 +6,13 @@
 flowchart TD
   U[User / Frontend] --> O[Global Orchestrator]
   O <--> P[Investor Profile]
+  O <--> KB[(Knowledge Base)]
   O <--> G[Governance]
   O <--> X[Explainability]
   G <--> P
   G <--> R[Risk]
+  G -- user approves --> AC[Account Creation]
+  AC --> LT & MT & ST
 
   O --> LT[Long-Term · Amira]
   O --> MT[Mid-Term · Mateo]
@@ -37,7 +40,9 @@ flowchart TD
   X -. reads outputs .-> LT & MT & ST
 ```
 
-**Flow:** User → Orchestrator → Profile picks horizon → Horizon agent → Strategy agents (+ Signals, Risk) → Governance checks → Explainability → User
+**Question flow:** User → Orchestrator → Knowledge Base → owning agent (e.g. Macro Signal, Risk) → Explainability → User
+
+**Account flow:** User → Orchestrator → Investor Profile recommends → Governance → user approves → Account Creation → Horizon agent
 
 ## Global Orchestrator
 - Role: understands the question, routes it to the right horizon, combines results
@@ -46,6 +51,7 @@ flowchart TD
 
 ## Investor Profile Agent
 - Role: risk, horizon, goals, preferences
+- Recommends account type and risk (e.g. short term → Non-registered, Conservative)
 - Maps: Amira → Long, Mateo → Mid, Robert → Short
 - Talks to: Global Orchestrator, Governance, all horizon agents
 
@@ -53,6 +59,15 @@ flowchart TD
 - Role: checks output against the profile and simulation rules
 - Flags conflicts (e.g. Robert wants a hyped stock)
 - Talks to: Global Orchestrator, Investor Profile, Risk
+
+## Account Creation Agent
+- Role: creates a simulated account after user approval
+- Assigns it to a horizon agent based on chosen risk
+- Talks to: Governance, horizon agents
+
+## Knowledge Base *(tool)*
+- FAQ answers (recession, rates, crypto, ESG, account types…)
+- Each entry points to the agent that owns it
 
 ## Explainability Agent
 - Role: cites data, assumptions, limitations, uncertainty
