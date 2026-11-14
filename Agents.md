@@ -1,5 +1,42 @@
 # Agents
 
+```mermaid
+flowchart TD
+  U[User / Frontend] --> O[Global Orchestrator]
+  O <--> P[Investor Profile]
+  O <--> G[Governance]
+  O <--> X[Explainability]
+  G <--> P
+  G <--> R[Risk]
+
+  O --> LT[Long-Term · Amira]
+  O --> MT[Mid-Term · Mateo]
+  O --> ST[Short-Term · Robert]
+  ST <--> G
+
+  LT --> Gr[Growth]
+  LT --> Cr[Crypto]
+  LT --> Mo[Momentum]
+  MT --> ES[ESG]
+  MT --> Dv[Dividend]
+  MT --> BI[Balanced Index]
+  ST --> Pr[Preservation]
+  ST --> Bo[Bond]
+  ST --> Qu[Quality]
+
+  LT & MT & ST <--> R
+
+  Te[Technical Signal] --> Gr & Cr & Mo
+  Ma[Macro Signal] --> Dv & BI & Pr & Bo
+  Se[Sentiment Signal] -.-> Gr & Qu
+
+  MD[(Market Data · S3)] --> Te & Ma & Se & R
+
+  X -. reads outputs .-> LT & MT & ST
+```
+
+**Flow:** User → Orchestrator → Profile picks horizon → Horizon agent → Strategy agents (+ Signals, Risk) → Governance checks → Explainability → User
+
 ## Global Orchestrator
 - Role: understands the question, routes it to the right horizon, combines results
 - Has: Long-Term, Mid-Term, Short-Term Agents
