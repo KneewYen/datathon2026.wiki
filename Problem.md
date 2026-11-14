@@ -1,4 +1,4 @@
 # Problem
-- Hard to see how allocation changes affect risk
-- Multiple accounts (TFSA, RRSP), multiple strategies
-- AI answers aren't backed by real calculations
+- Lots of financial data, hard to connect it to a personal situation
+- Same asset fits one investor and not another
+- AI answers rarely show sources, assumptions or limits
