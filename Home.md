@@ -1,6 +1,9 @@
-# Datathon 2026: A Multi-Agent Strategic Investor
+# PortfolioGuard AI
+**A multi-agent strategic investor** · AlphaForge AI Datathon 2026 · **Team 62**
 
-**Team 62** · Nguyen Le · Vincent Deserres · Marc Fadous · Nic Zampieri → [Team](Team)
+Nguyen Le · Vincent Deserres · Marc Fadous · Nic Zampieri → [Team](Team)
+
+> Simulated portfolios only: no brokerage connections, real trades or autonomous trading.
 
 | Section | |
 |---|---|

@@ -1,14 +1,12 @@
 # Architecture
-## Diagram
 ```mermaid
-flowchart LR
-  Data[(Data sources)] --> Pipeline[Ingestion / processing]
-  Pipeline --> Agents[Agents]
-  Agents --> UI[Frontend]
+flowchart TD
+  UI[Next.js frontend] --> API[FastAPI backend]
+  API --> O[Global orchestrator]
+  O --> A[Account agents: TFSA / RRSP]
+  A --> St[Strategy agents]
+  St --> L[AWS Lambda: financial tools]
+  L --> S3[(Amazon S3: market data)]
+  API -.LLM inference.-> B[Amazon Bedrock]
 ```
-## Components
-| Component | Responsibility |
-|---|---|
-| _TBD_ | _TBD_ |
-## Data flow
-_TBD_
+All agents run in one Python backend, separated by responsibility. Strategy agents share a common response schema.

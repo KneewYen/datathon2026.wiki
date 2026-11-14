@@ -1,8 +1,8 @@
 # Technologies
-| Layer | Tech | Why |
-|---|---|---|
-| Frontend | _TBD_ | |
-| Backend | _TBD_ | |
-| Data | _TBD_ | |
-| AI / Agents | _TBD_ | |
-| Infra | _TBD_ | |
+| Layer | Tech |
+|---|---|
+| Frontend | Next.js |
+| Backend | FastAPI (Python) |
+| LLM | Amazon Bedrock |
+| Financial tools | AWS Lambda |
+| Data | Amazon S3 |
