@@ -1,14 +1,14 @@
 # Agents
 
 ## Global Orchestrator
-- Role: understands the question, routes it, combines results
-- Has: TFSA Agent, RRSP Agent
+- Role: understands the question, routes it to the right horizon, combines results
+- Has: Long-Term, Mid-Term, Short-Term Agents
 - Talks to: Frontend, Investor Profile, Governance, Explainability
 
 ## Investor Profile Agent
 - Role: risk, horizon, goals, preferences
-- Personas: Amira, Mateo, Robert
-- Talks to: Global Orchestrator, Governance, TFSA Agent, RRSP Agent
+- Maps: Amira → Long, Mateo → Mid, Robert → Short
+- Talks to: Global Orchestrator, Governance, all horizon agents
 
 ## Governance Agent
 - Role: checks output against the profile and simulation rules
@@ -22,7 +22,7 @@
 
 ## Risk Agent
 - Role: volatility, drawdown, VaR, concentration
-- Serves: TFSA Agent, RRSP Agent, Growth, Preservation, Governance
+- Serves: all horizon agents, Governance
 
 ## Market Data Agent
 - Role: prices, FX, macro, dividends from S3
@@ -31,49 +31,67 @@
 ## Signal Agents
 ### Technical Signal Agent
 - Role: trends, moving averages, RSI
-- Serves: Growth, Momentum
+- Serves: Growth, Crypto, Momentum
 
 ### Macro Signal Agent
 - Role: rates, inflation, FX
-- Serves: Dividend, Bond, Preservation, Index
+- Serves: Dividend, Balanced Index, Bond, Preservation
 
 ### Sentiment Signal Agent *(optional)*
 - Role: news and market mood
-- Serves: Growth, Index
+- Serves: Growth, Quality
 - Needs news data (not in starter dataset)
 
 ---
 
-## TFSA Agent
-- Role: TFSA goals, risk, allocation suggestions
-- Has: Growth, Dividend, Momentum
+## Long-Term Agent (15+ yrs) · Amira
+- Role: aggressive growth, keeps diversification
+- Has: Growth, Crypto, Momentum
 - Talks to: Global Orchestrator, Investor Profile, Risk
 
 ### Growth Agent
-- Role: tech, high-growth stocks, crypto
+- Role: AI and high-growth stocks (NVDA, SHOP, TSLA…)
 - Uses: Technical, Sentiment, Risk
 
-### Dividend Agent
-- Role: dividend yield, income stability
-- Uses: Macro (rates)
+### Crypto Agent
+- Role: BTC, ETH, capped position size
+- Uses: Technical, Risk
 
 ### Momentum Agent
 - Role: trend-following, backtesting
 - Uses: Technical
 
-## RRSP Agent
-- Role: retirement horizon, risk, suggestions
-- Has: Preservation, Bond, Index
+## Mid-Term Agent (8–12 yrs) · Mateo
+- Role: balanced growth and stability, ESG
+- Has: ESG, Dividend, Balanced Index
 - Talks to: Global Orchestrator, Investor Profile, Risk
 
+### ESG Agent
+- Role: ESG screen, excludes controversies (ESGV)
+- Uses: Risk
+- Needs ESG data beyond starter dataset
+
+### Dividend Agent
+- Role: dividend yield, income stability
+- Uses: Macro (rates)
+
+### Balanced Index Agent
+- Role: broad-market ETFs + bonds mix (XIU, SPY, AGG)
+- Uses: Macro, Risk
+
+## Short-Term Agent (3–5 yrs) · Robert
+- Role: preserve capital, some growth
+- Has: Preservation, Bond, Quality
+- Talks to: Global Orchestrator, Investor Profile, Risk, Governance
+
 ### Preservation Agent
-- Role: capital protection, gold, short bonds
+- Role: capital protection, gold, short bonds (GLD, ZST)
 - Uses: Risk, Macro
 
 ### Bond Agent
-- Role: yield, duration
+- Role: yield, duration (XBB, AGG, TLT)
 - Uses: Macro (rates)
 
-### Index Agent
-- Role: broad-market and ESG ETFs, fees
-- Uses: Macro, Sentiment
+### Quality Agent
+- Role: established blue chips (RY, JNJ, PG)
+- Uses: Risk, Sentiment
