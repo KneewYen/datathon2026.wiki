@@ -5,37 +5,33 @@
 - Has: TFSA Agent, RRSP Agent
 - Talks to: Frontend, Investor Profile Agent, Risk Agent
 
-## Investor Profile Agent *(new)*
+## Investor Profile Agent
 - Role: risk tolerance, horizon, goals
-- Has: none
 - Talks to: Global Orchestrator, TFSA Agent, RRSP Agent
 
-## Risk Agent *(new)*
-- Role: portfolio risk (volatility, drawdown, VaR, concentration), checks limits, adds disclaimers
-- Has: none
-- Talks to: Global Orchestrator, TFSA Agent, RRSP Agent
+## Risk Agent
+- Role: volatility, drawdown, VaR, concentration, account limits
+- Serves: TFSA Agent, RRSP Agent, Growth, Preservation
+- Talks to: Global Orchestrator, Market Data Agent
 
-## Signal Agents *(new)*
-- Role: generate buy/hold/reduce signals for strategy agents
-- Has: Technical, Sentiment, Macro
-- Talks to: all strategy agents, Market Data Agent
+## Market Data Agent
+- Role: prices, FX, macro data from S3
+- Talks to: Signal Agents, Risk Agent, all strategy agents
 
+## Signal Agents
 ### Technical Signal Agent
 - Role: trends, moving averages, RSI
-- Talks to: Signal Agents, Market Data Agent
+- Serves: Growth, Momentum
 
 ### Sentiment Signal Agent
-- Role: news and market sentiment
-- Talks to: Signal Agents, Market Data Agent
+- Role: news and market mood
+- Serves: Growth, Index
 
 ### Macro Signal Agent
 - Role: rates, inflation, FX
-- Talks to: Signal Agents, Market Data Agent
+- Serves: Dividend, Bond, Preservation, Index
 
-## Market Data Agent *(new)*
-- Role: fetches and validates prices, FX, macro data from S3
-- Has: none
-- Talks to: all strategy agents, Signal Agents
+---
 
 ## TFSA Agent
 - Role: TFSA goals, risk, allocation suggestions
@@ -43,30 +39,30 @@
 - Talks to: Global Orchestrator, Investor Profile Agent, Risk Agent
 
 ### Growth Agent
-- Role: volatility, drawdown, concentration
-- Talks to: TFSA Agent, Market Data Agent, Signal Agents
+- Role: high-growth stocks
+- Uses: Technical, Sentiment, Risk
 
 ### Dividend Agent
-- Role: dividend history, yield, income stability
-- Talks to: TFSA Agent, Market Data Agent, Signal Agents
+- Role: dividend yield, income stability
+- Uses: Macro (rates)
 
 ### Momentum Agent
-- Role: momentum signals, backtesting
-- Talks to: TFSA Agent, Market Data Agent, Signal Agents
+- Role: trend-following, backtesting
+- Uses: Technical
 
 ## RRSP Agent
 - Role: retirement horizon, risk, suggestions
-- Has: Preservation, Bond, Index *(new)*
+- Has: Preservation, Bond, Index
 - Talks to: Global Orchestrator, Investor Profile Agent, Risk Agent
 
 ### Preservation Agent
-- Role: capital protection, low volatility
-- Talks to: RRSP Agent, Market Data Agent, Signal Agents
+- Role: capital protection
+- Uses: Risk, Macro
 
 ### Bond Agent
-- Role: yield, duration, interest-rate risk
-- Talks to: RRSP Agent, Market Data Agent, Signal Agents
+- Role: yield, duration
+- Uses: Macro (rates)
 
-### Index Agent *(new)*
-- Role: broad-market ETFs, diversification, fees
-- Talks to: RRSP Agent, Market Data Agent, Signal Agents
+### Index Agent
+- Role: broad-market ETFs, fees
+- Uses: Macro, Sentiment
