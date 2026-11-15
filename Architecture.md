@@ -30,7 +30,8 @@ flowchart TD
 | Part | Role |
 |---|---|
 | Next.js frontend | Account, trade, pop-up, chatbot |
-| FastAPI backend | Orchestrates the flow |
+| FastAPI backend | Gateway: signs and forwards every call to the Orchestrator agent |
+| AgentCore runtimes | Orchestrator, Intake, Market, Classifier and Explainer, each its own agent |
 | AWS Lambda | All numbers and scores, deterministic |
 | Amazon S3 | Market datasets and persona dataset |
 | Amazon Bedrock | Scores headline sentiment, writes the pop-up and chat explanation |

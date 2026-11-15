@@ -4,37 +4,53 @@
 
 ## Agent Architecture
 
+Each agent is its own **Amazon Bedrock AgentCore runtime** (Strands Agents SDK). The FastAPI backend only signs and forwards: **every call goes to the Orchestrator**, which sends it to the agent that owns it.
+
 ```mermaid
 flowchart TD
-  U[User / Frontend] --> O[Global Orchestrator]
-  EX["Your AI agent<br/>Claude · Muse · Dots"] --> O
+  U[User / Frontend] --> BE["FastAPI gateway<br/>signs and forwards"]
+  EX["Your AI agent<br/>Claude · Muse · Dots"] -->|MCP connector| BE
+  BE -->|every call| O["Orchestrator<br/>AgentCore runtime"]
 
-  O <--> IN["Investor Profile<br/>persona + account rules"]
-  O <--> MK[Market Data Agent]
-  O <--> CL["Sentiment Classifier<br/>market- or company-driven"]
-  O <--> X[Explainability]
+  O -->|"trade check · chat about a trade"| IN
+  O -->|"investor + account actions"| IN
+  O -->|"sentiment questions"| CL
+  O -->|"scenario analysis · knowledge answers"| XP
+  O -->|"preload on Refresh"| MK
+  O -->|"preload on Refresh"| CL
 
-  M1[(Market Data 1 · before)] --> MK
-  M2[(Market Data 2 · after refresh)] -->|Refresh| MK
-  MK -->|what changed| CL
-  IN -. "TFSA · RRSP · non-registered rules" .-> CL
-
-  X --> PU["🔔 Pop-up warning"]
-  X --> CH["💬 Chat: full detail"]
-  CL -. evidence IDs .-> X
+  IN["Intake<br/>AgentCore runtime"] <--> S3I[(S3 · investor record)]
+  MK["Market<br/>AgentCore runtime"] --> LA["AWS Lambda<br/>deterministic calculations"]
+  CL["Classifier<br/>AgentCore runtime"] --> LA
+  LA --> S3D[(S3 · market data v1)]
+  XP["Explainer<br/>AgentCore runtime"] --> BR["Amazon Bedrock"]
+  O --> BR
 ```
 
-**Trade flow:** User → Orchestrator → Investor Profile → Market Data → Sentiment Classifier → Explainability → Pop-up, then Chat
+**Trade check:** Orchestrator → Intake and Market (in parallel) → Classifier → Explainer → pop-up, then chat.
 
-**Question flow:** User → Orchestrator → Explainability → Chat
+**Chat:** a model reads the message. A trade question runs the trade check, an account request goes to Intake, anything else goes to the Explainer.
 
-| Agent | Role | Tools |
-|---|---|---|
-| **Intake** | Turns the AI agent's answer into a low, mid or high persona and applies the account rules (TFSA, RRSP, non-registered). RRSP lowers the risk. | Amazon Bedrock (LLM), persona and risk presets |
-| **Market** | Compares two market snapshots, before and after the refresh, and reports what changed: price move, volume, how many tickers fell together. | Versioned CSVs in Amazon S3, AWS Lambda data access, Refresh market endpoint |
-| **Classifier** | Labels the move market-driven or company-driven and gives a sentiment label with fundamental, emotion and hype scores. | Deterministic sell-guard calculation (AWS Lambda), headline sentiment pre-scored by Amazon Bedrock |
-| **Explainer** | Writes the pop-up warning, then the full detail in chat, using only the classifier's evidence IDs. | Amazon Bedrock Converse API (no digits allowed, output validated) |
-| **Orchestrator** | Calls the four agents in order and passes the IDs between them. It does no calculation and records an execution trace. | FastAPI backend, LLM routing |
+## Who owns what
+
+| Agent | Role | Owns | Tools |
+|---|---|---|---|
+| **Orchestrator** | Single entry point. Routes each call to the owning agent, passes evidence IDs along, records the execution trace. No calculation. | Routing, `preload`, `runtime` | Bedrock (chat routing and tool calling), the four agents below |
+| **Intake** | Turns who is asking into a low, mid or high persona and applies the account rules (RRSP lowers the risk). | `set_investor`, `get_investor`, `clear_profile`, `accounts`, `delete_account`, `approve`, `reject`, account-creation chat | Persona presets, the investor record in S3, Bedrock for a self-description |
+| **Market** | Compares the two market snapshots and reports what changed: price move, volume, how many tickers fell together. | Market comparison, `preload` | AWS Lambda over versioned S3 data |
+| **Classifier** | Labels the move market-driven or company-driven, with fundamental, emotion and hype scores and a sentiment label. Adjusts for the investor's risk band and for growth holdings. | Classification, `sentiment_ask`, `preload` | Deterministic Lambda calculation, headline sentiment pre-scored by Bedrock |
+| **Explainer** | Writes the pop-up warning, then the full detail in chat, citing only the Classifier's evidence IDs (no digits, output validated). | `analysis`, knowledge answers | Amazon Bedrock Converse API, Persona Fit |
+
+## Preloading
+
+Some answers depend on nothing else, so the agents compute them ahead of time:
+- **Market and Classifier preload on Refresh market.** Market compares all tracked tickers in parallel. The Classifier scores buy and sell for the low, mid and high risk bands, because the verdict depends on the band, not on who is asking.
+- **On a click, Market runs in parallel with Intake.** Cached answers are marked "preloaded answer" in the trace.
+- Cached results are the Lambda's own output for the same inputs, kept for 10 minutes. They are never a guess.
+
+## Seeing the trace
+
+Every step in the chat's "How I got this" and in the Buy/Sell pop-up's "AWS agents that ran" shows the AgentCore runtime that ran it (for example `portfolioguard_classifier_workshop`).
 
 > **Before you hit "sell", five agents check whether you're reacting to the market or to your own fear, and show you the proof.**
 

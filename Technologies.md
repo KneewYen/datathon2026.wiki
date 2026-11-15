@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | Web app | Next.js 16, React 19, TypeScript, Tailwind CSS 4 | Persona selection, Holdings panel with a Buy/Sell popup, chat, execution trace, English and French UI | Fast to build and typed end to end; a missing French string fails the build |
 | API | FastAPI, Pydantic, Python 3.12 | Chat, trade check, live analysis, sentiment and market endpoints | Validated requests and automatic API docs; same language as the Lambda code |
-| Agents | Python orchestrator with Intake, Market, Classifier and Explainer agents | Route each request and record a visible trace | Delegation can be inspected; agents plan and route, they do not calculate |
+| Agents | Five Amazon Bedrock AgentCore runtimes built with the Strands Agents SDK: Orchestrator, Intake, Market, Classifier, Explainer | Every call goes to the Orchestrator, which routes it to the owning agent and records a visible trace | Delegation can be inspected per runtime; agents plan and route, they do not calculate; Market and Classifier preload independent answers |
 | Agent connector | MCP server (remote connector), FastAPI `POST /persona` | Receives the persona your own AI agent (Claude, Muse, Dots) produces | Your agent calls a typed tool; no copy-paste, and the schema rejects invalid input (planned) |
 | Calculation | AWS Lambda (Python 3.12) | Returns, volatility and drawdown for the live analysis scenario | A bounded, auditable, least-privilege calculator over versioned data |
 | Verdict engine | Pure Python (`sell_guard`, `sentiment_tools`, `backtest`) | Panic sell, buying after a drop and the other verdicts from price, volume and news | Deterministic and testable; written to run in Lambda, and run in the backend today (labelled `local-engine`) |
