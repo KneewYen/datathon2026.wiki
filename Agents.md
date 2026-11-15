@@ -28,30 +28,13 @@ flowchart TD
 
 **Question flow:** User → Orchestrator → Explainability → Chat
 
-## Intake
-- **Does:** turns the AI agent's answer into a low, mid or high risk persona
-- **Does:** applies the account rules (TFSA, RRSP, non-registered); RRSP lowers the risk
-- **Tools:** Amazon Bedrock (LLM), persona and risk presets
-
-## Market
-- **Does:** compares two market snapshots, before and after the refresh
-- **Does:** reports what changed: price move, volume, how many tickers fell together
-- **Tools:** versioned CSVs in Amazon S3, AWS Lambda data access, Refresh market endpoint
-
-## Classifier
-- **Does:** labels the move market-driven or company-driven
-- **Does:** gives a sentiment label and scores: fundamental, emotion, hype
-- **Tools:** deterministic sell-guard calculation (runs in AWS Lambda), headline sentiment pre-scored by Amazon Bedrock
-
-## Explainer
-- **Does:** writes the short pop-up warning
-- **Does:** writes the full detail in chat, using only the classifier's evidence IDs
-- **Tools:** Amazon Bedrock Converse API (no digits allowed, output validated)
-
-## Orchestrator
-- **Does:** calls the four agents in order and passes the IDs between them
-- **Does:** no calculation; records an execution trace
-- **Tools:** FastAPI backend, LLM routing
+| Agent | Role | Tools |
+|---|---|---|
+| **Intake** | Turns the AI agent's answer into a low, mid or high persona and applies the account rules (TFSA, RRSP, non-registered). RRSP lowers the risk. | Amazon Bedrock (LLM), persona and risk presets |
+| **Market** | Compares two market snapshots, before and after the refresh, and reports what changed: price move, volume, how many tickers fell together. | Versioned CSVs in Amazon S3, AWS Lambda data access, Refresh market endpoint |
+| **Classifier** | Labels the move market-driven or company-driven and gives a sentiment label with fundamental, emotion and hype scores. | Deterministic sell-guard calculation (AWS Lambda), headline sentiment pre-scored by Amazon Bedrock |
+| **Explainer** | Writes the pop-up warning, then the full detail in chat, using only the classifier's evidence IDs. | Amazon Bedrock Converse API (no digits allowed, output validated) |
+| **Orchestrator** | Calls the four agents in order and passes the IDs between them. It does no calculation and records an execution trace. | FastAPI backend, LLM routing |
 
 > **Before you hit "sell", five agents check whether you're reacting to the market or to your own fear, and show you the proof.**
 
