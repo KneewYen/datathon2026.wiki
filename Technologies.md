@@ -9,6 +9,7 @@
 | Web app | Next.js 16, React 19, TypeScript, Tailwind CSS 4 | Persona selection, Holdings panel with a Buy/Sell popup, chat, execution trace, English and French UI | Fast to build and typed end to end; a missing French string fails the build |
 | API | FastAPI, Pydantic, Python 3.12 | Chat, trade check, live analysis, sentiment and market endpoints | Validated requests and automatic API docs; same language as the Lambda code |
 | Agents | Python orchestrator with account, strategy, governance, explainability, Sell Guard and Persona Fit agents | Route each request and record a visible trace | Delegation can be inspected; agents plan and route, they do not calculate |
+| Agent connector | MCP server (remote connector), FastAPI `POST /persona` | Receives the persona your own AI agent (Claude, Muse, Dots) produces | Your agent calls a typed tool; no copy-paste, and the schema rejects invalid input (planned) |
 | Calculation | AWS Lambda (Python 3.12) | Returns, volatility and drawdown for the live analysis scenario | A bounded, auditable, least-privilege calculator over versioned data |
 | Verdict engine | Pure Python (`sell_guard`, `sentiment_tools`, `backtest`) | Panic sell, buying after a drop and the other verdicts from price, volume and news | Deterministic and testable; written to run in Lambda, and run in the backend today (labelled `local-engine`) |
 | Storage | Amazon S3 (private, encrypted, versioned) | Starter dataset (prices, FX, macro, dividends) with checksums | Reproducible, tamper-evident data |
@@ -16,6 +17,21 @@
 | Infrastructure | AWS SAM / CloudFormation, IAM, CloudWatch Logs | Deploy the bucket, function, role and log group; correlated request logs | Repeatable setup with minimum permissions |
 | Data | Starter dataset, simulated market-change dataset with scored headlines, optional NewsAPI | Prices, volumes, news tone | Real prices with controlled simulated news so the demo is reproducible |
 | Quality | pytest, Python unittest, ESLint, TypeScript, GitHub Actions | Backend, Lambda and frontend checks | Catches regressions in the verdict rules and the translations |
+
+## Connecting your AI agent *(planned)*
+
+Your everyday AI agent stays outside the app. It reaches the app through an **MCP connector**.
+
+1. **Connector:** the app exposes a remote MCP server. You add its URL to Claude (or another MCP-capable agent) once and sign in.
+2. **Prompt:** you ask your agent for a persona based on your profile.
+3. **Tool call:** the agent calls a typed tool, for example `submit_persona`, with structured JSON such as `{ "risk": "low | mid | high", "horizon": "...", "goals": [...] }`.
+4. **Forward:** the MCP server sends it to the FastAPI backend (`POST /persona`).
+5. **Validate and store:** Pydantic rejects anything outside the schema. The persona is saved as the dataset attached to your account, and the Intake agent applies the account rules (TFSA, RRSP, non-registered).
+
+- **Authentication:** the connector requires sign-in so nobody else can overwrite your persona.
+- **Never trusted:** the agent's JSON is validated like any other input.
+- **Fallback:** if an agent does not support MCP, a REST webhook or a paste-JSON box sends the same payload to the same endpoint.
+- **Status:** not built yet. Support for Muse and Dots has to be confirmed.
 
 ## What the model does and does not do
 
