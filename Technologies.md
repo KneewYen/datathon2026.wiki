@@ -22,6 +22,26 @@
 
 Your everyday AI agent stays outside the app. It reaches the app through an **MCP connector**.
 
+```mermaid
+sequenceDiagram
+  actor You
+  participant AI as Your AI agent<br/>(Claude · Muse · Dots)
+  participant MCP as App MCP server<br/>(connector)
+  participant API as FastAPI<br/>POST /persona
+  participant DB as Account dataset
+  participant IN as Intake agent
+
+  You->>AI: "Give me a persona based on my profile"
+  AI->>MCP: tool call submit_persona({risk, horizon, goals})
+  MCP->>API: forward JSON
+  API->>API: validate schema (Pydantic)
+  API->>DB: save persona on your account
+  DB->>IN: persona
+  IN->>IN: apply TFSA / RRSP / non-registered rules
+  API-->>AI: confirmed
+  AI-->>You: "Persona saved"
+```
+
 1. **Connector:** the app exposes a remote MCP server. You add its URL to Claude (or another MCP-capable agent) once and sign in.
 2. **Prompt:** you ask your agent for a persona based on your profile.
 3. **Tool call:** the agent calls a typed tool, for example `submit_persona`, with structured JSON such as `{ "risk": "low | mid | high", "horizon": "...", "goals": [...] }`.
