@@ -6,7 +6,7 @@
 
 ## The product
 
-PortfolioGuard AI is a decision-support tool for fictional TFSA and RRSP portfolios. Before you buy or sell, it checks the price move, how many of your other investments moved too, and whether the news is about the company or the whole market. It then explains in plain words what you may be feeling, such as fear or fear of missing out, for an investor with your goals and time horizon. Every number comes from verified code, never from the AI. Simulation only; not financial advice.
+PortfolioGuard AI is a decision-support tool for portfolios. Before you buy or sell, it checks the price move, how many of your other investments moved too, and whether the news is about the company or the whole market. It then explains in plain words what you may be feeling, such as fear or fear of missing out, for an investor with your goals and time horizon. Every number comes from verified code, never from the AI. Simulation only; not financial advice.
 
 ## Elevator pitch
 
