@@ -1,60 +1,54 @@
 # Agents
 
+> **Your AI agent can trade. PortfolioGuard makes it show its work first.**
+
+Your everyday AI agent (Claude, Muse or Dots) sits outside the system and only sends the request in. Five agents take it from there.
+
 ## Agent Architecture
 
 ```mermaid
 flowchart TD
-  EX["Your AI agent<br/>Claude · Muse · Dot"] -->|"low / mid / high persona"| PR[Investor Profile]
-  U[User / Frontend] --> O[Global Orchestrator]
-  PR --> O
-  O --> AC["Account Agent<br/>TFSA · RRSP · Non-registered"]
-  AC -->|"tweaks risk<br/>(RRSP → lower)"| PR
-
-  U -- "Buy / Sell" --> O
-  M1[(Market Data 1 · current)] --> SS
-  M2[(Market Data 2 · market change)] -->|Refresh| SS
-  O --> SS["Sentiment Signal Agent<br/>fundamental · emotion · hype"]
-  SS --> G[Governance]
-  PR --> G
-  G --> PU["🔔 Pop-up<br/>short emotion score"]
-  G --> X[Explainability]
-  X --> CH["💬 Chatbot<br/>full detail"]
+  EX["Your AI agent<br/>Claude · Muse · Dots"] -->|request| O[Orchestrator]
+  O --> IN["1 · Intake agent<br/>persona + account rules"]
+  IN -->|"low / mid / high + TFSA · RRSP · non-registered rules"| O
+  O --> MK["2 · Market agent<br/>before vs after snapshot"]
+  M1[(Snapshot 1 · before trade)] --> MK
+  M2[(Snapshot 2 · after refresh)] --> MK
+  MK -->|what changed| O
+  O --> CL["3 · Classifier<br/>market-driven or company-driven"]
+  CL -->|"sentiment label + evidence IDs"| O
+  O --> XP["4 · Explainer"]
+  XP --> PU["🔔 Pop-up warning"]
+  XP --> CH["💬 Chat: full detail"]
+  O -->|"simulated record"| AC[(Your account)]
 ```
 
-**Trade flow:** Trade → Orchestrator → Sentiment Signal (two datasets) → Governance (persona + account) → Pop-up → Chatbot (full detail)
+**Flow:** AI agent → Orchestrator → Intake → Market → Classifier → Explainer → Pop-up, then Chat. The trade itself is a simulated record added to the account.
 
-**Persona flow:** Your AI agent → Investor Profile → Account Agent tweaks risk → dataset on your account
+## The five agents
 
-## Global Orchestrator
-- Role: receives your trade or question, routes it, combines the results
-- Talks to: Frontend, Investor Profile, Account Agent, Sentiment Signal, Governance, Explainability
+| Agent | Type | Pitch line |
+|---|---|---|
+| **Intake agent** | LLM | Turns "I'm a mid-risk investor" into rules. TFSA, RRSP and non-registered accounts each get their own guardrails. |
+| **Market agent** | Tool | Takes two snapshots of the market, before and after the refresh, and finds exactly what moved. |
+| **Classifier** | Tool | Asks the question every panicking investor skips: is this drop about the company, or is it the whole market? |
+| **Explainer** | LLM | Pauses you with a pop-up before you act, then opens the receipts in chat: every step, every source. |
+| **Orchestrator** | LLM | Runs the crew in order and passes the IDs between agents. It does no calculation. |
 
-## Investor Profile Agent
-- Role: holds your persona (low, mid or high risk) from your everyday AI agent
-- Output is a simple dataset attached to your account
+> **Before you hit "sell", five agents check whether you're reacting to the market or to your own fear, and show you the proof.**
 
-## Account Agent
-- Role: TFSA, RRSP or Non-registered; adjusts the persona to the account
-- Example: RRSP lowers the risk
+## Details
+- **Intake:** reads the AI agent's answer, sets a low, mid or high risk persona, applies the account type rules (RRSP lowers the risk).
+- **Market:** loads two versioned snapshots and reports the change. *Refresh market* loads the second one.
+- **Classifier:** labels the move market-driven or company-driven and produces a market-sentiment label. See [Trade Check](Trade-Check-and-Sentiment) for the scores.
+- **Explainer:** writes the short pop-up warning and the full chat detail from the classifier's evidence IDs.
+- **Orchestrator:** calls the four agents in order. Every number traces to a calculation.
 
-## Market Data
-- Two datasets: **current** and **market change**
-- *Refresh market* loads the second one and changes the data
-
-## Sentiment Signal Agent
-- Role: classifies the move using the change between the two datasets
-- Scores: fundamental (company-driven), emotion (market-driven), hype
-- Headlines scored by Bedrock; all numbers from deterministic code (Lambda)
-- See [Trade Check](Trade-Check-and-Sentiment)
-
-## Governance Agent
-- Role: checks the trade against your adjusted persona and simulation rules
-- Flags conflicts (e.g. a conservative persona chasing a hyped stock)
-
-## Explainability Agent
-- Role: writes the full explanation with evidence, assumptions and limits
-- Shown in the chatbot; the pop-up only shows the short score
+## What we claim
+- The system reads the **market**, not you. It helps you **pause**; the human decides.
+- It informs. It does not guarantee outcomes or prevent losses.
+- Example numbers on slides are a sample scenario until real data produces them.
 
 ## Status
-- Built: Orchestrator, Account (TFSA / RRSP), Sentiment scoring, Governance, Explainability, chatbot
-- Not yet: external AI agent feeding the persona, account type tweaking risk, pop-up
+- Built: orchestration, TFSA / RRSP accounts, two-dataset refresh, sentiment scoring, explanation, chat.
+- Not yet: external AI agent feeding the persona, account type tweaking risk, pop-up.
