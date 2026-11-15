@@ -91,10 +91,10 @@ flowchart TD
 - Role: rates, inflation, FX
 - Serves: Dividend, Balanced Index, Bond, Preservation
 
-### Sentiment Signal Agent *(optional)*
+### Sentiment Signal Agent
 - Role: news and market mood
 - Serves: Growth, Quality
-- Needs news data (not in starter dataset)
+- Headlines scored by Bedrock (sentiment + scope), feeding the [Trade Check](Trade-Check-and-Sentiment)
 
 ---
 

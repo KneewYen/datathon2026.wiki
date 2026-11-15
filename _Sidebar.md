@@ -5,5 +5,6 @@
 - [Solution](Solution)
 - [Architecture](Architecture)
 - [Agents](Agents)
+- [Trade Check](Trade-Check-and-Sentiment)
 - [Technologies](Technologies)
 - [Impact](Impact)
