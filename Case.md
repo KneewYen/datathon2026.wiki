@@ -1,17 +1,23 @@
 # Case: AlphaForge AI (Polyfinances)
-- **Goal:** self-explaining agentic solution using public financial data
-- **Not the goal:** highest historical return
-- **Simulation only:** no real trades, no personalized advice
-- **Data:** starter dataset, 31 assets (Nov 2021 – Nov 2026)
-- **No** ESG scores, news or fundamentals in the starter data
+
+| | |
+|---|---|
+| **Goal** | A self-explaining, agentic solution built on public financial data |
+| **Not the goal** | The highest historical return |
+| **Boundaries** | Simulation only: no real trades, no personalised advice |
+| **Data** | Starter dataset of 31 assets (Nov 2021 to Nov 2026); no ESG scores, news or fundamentals, so the team added simulated market-change data and scored headlines |
 
 ## Personas
-- **Amira:** 26, high risk, 15+ yrs, likes AI/crypto, still wants diversification
-- **Mateo:** 41, moderate risk, 8–12 yrs, ESG, no speculation
-- **Robert:** 59, low–moderate risk, 3–5 yrs, preserve capital, tempted by hyped stocks
+
+| Persona | Profile | Risk band |
+|---|---|---|
+| **Amira** | 26, high risk, 15+ years, likes AI and crypto, still wants diversification | High |
+| **Mateo** | 41, moderate risk, 8 to 12 years, ESG-minded, no speculation | Mid |
+| **Robert** | 59, low to moderate risk, 3 to 5 years, preserve capital, tempted by hyped stocks | Low |
 
 ## Deliverables
-- Prototype + repo with README
-- ~5 min demo video
+
+- Prototype and repository with README
+- Demo video of about five minutes
 - Technical documentation
-- One-pager
+- One-page summary

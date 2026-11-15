@@ -1,10 +1,16 @@
-**[Docs](Documentation-for-Datathon-2026-:-A-multi-agent-strategic-investor)** · Team 62
-- [Team](Team)
-- [Case](Case)
+**[PortfolioGuard AI](Home)** · Team 62
+
+**Overview**
 - [Problem](Problem)
 - [Solution](Solution)
+- [Impact](Impact)
+
+**Design**
 - [Architecture](Architecture)
 - [Agents](Agents)
 - [Trade Check](Trade-Check-and-Sentiment)
 - [Technologies](Technologies)
-- [Impact](Impact)
+
+**Project**
+- [Case](Case)
+- [Team](Team)

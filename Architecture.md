@@ -1,47 +1,110 @@
 # Architecture
 
-**One use case:** stop an emotional trade before it happens.
+A thin gateway in front of five **Amazon Bedrock AgentCore** agents, with every calculation in a deterministic **AWS Lambda** over versioned **S3** data.
+
+## System layers
 
 ```mermaid
-flowchart TD
-  AI["🤖 Your everyday AI agent<br/>Claude · Muse · Dots"] -->|"simple persona: low / mid / high risk<br/>+ simple output"| DS[("📄 Persona dataset<br/>attached to your account")]
-  DS --> ACC["🏦 Account<br/>TFSA · RRSP · Non-registered"]
-  ACC -->|"account type tweaks the persona<br/>e.g. RRSP → lower risk"| PER["Adjusted persona"]
+flowchart TB
+  subgraph Client["Client"]
+    UI["Next.js dashboard<br/>Holdings pop-up · chat · trace"]
+    CL["Your AI agent<br/>Claude · Muse · Dots"]
+  end
 
-  TR["💸 You place a trade<br/>Buy / Sell"] --> SIM
-  M1[("Market data 1<br/>current")] --> SIM
-  M2[("Market data 2<br/>market change")] -->|"Refresh market"| SIM
-  PER --> SIM["⚡ Simulation + calculation<br/>AWS Lambda · deterministic"]
+  subgraph Gateway["Gateway"]
+    API["FastAPI<br/>validates · signs · forwards"]
+    MCP["MCP server<br/>submit_persona · get_persona"]
+  end
 
-  SIM --> SENT["🧠 Sentiment / emotion score<br/>fundamental · emotion · hype"]
-  SENT --> POP["🔔 Pop-up<br/>short score + warning"]
-  POP -->|"see full detail"| CHAT["💬 Chatbot<br/>full explanation + evidence"]
+  subgraph Agents["AgentCore runtimes · Strands Agents SDK"]
+    O["Orchestrator"]
+    IN["Intake"]
+    MK["Market"]
+    CF["Classifier"]
+    XP["Explainer"]
+  end
+
+  subgraph Compute["Deterministic compute"]
+    LA["AWS Lambda<br/>financial-tools · Python 3.12"]
+  end
+
+  subgraph Data["Data"]
+    S3D[("S3 · market data<br/>versioned · checksummed")]
+    S3I[("S3 · investor record")]
+  end
+
+  BR["Amazon Bedrock<br/>Nova Lite"]
+
+  UI --> API
+  CL -->|MCP| MCP --> API
+  API -->|"every call"| O
+  O --> IN & MK & CF & XP
+  IN <--> S3I
+  MK --> LA
+  CF --> LA
+  LA --> S3D
+  XP --> BR
+  O --> BR
 ```
 
-## Steps
-1. **Connect your AI agent:** it reaches the app through an MCP connector (see [Technologies](Technologies)). Claude, Muse or Dots gives a simple persona (low, mid or high risk) and a simple output. That output becomes a dataset attached to your account.
-2. **Account type adjusts the persona:** the same persona is tweaked by the account. TFSA, RRSP or Non-registered. For example, RRSP lowers the risk.
-3. **You trade:** the simulation compares the two market datasets, *current* and *market change*. **Refresh market** loads the second one and changes the data.
-4. **Classify sentiment:** the change is used in the calculation to score how emotional the move is (company-driven, market-driven, hype).
-5. **Pop-up:** shows your emotion as a short score, to help you pause before the wrong action.
-6. **Chatbot:** open it to see the full details and evidence.
+## Request path: a Buy or Sell click
 
-## Components
-| Part | Role |
+```mermaid
+sequenceDiagram
+  actor You
+  participant UI as Dashboard
+  participant API as FastAPI
+  participant O as Orchestrator
+  participant IN as Intake
+  participant MK as Market
+  participant CF as Classifier
+  participant XP as Explainer
+
+  You->>UI: Sell NVDA
+  UI->>API: GET /api/trade-check/NVDA
+  API->>O: trade_check (signed, AgentCore)
+  par independent steps
+    O->>IN: who is asking?
+    IN-->>O: persona + risk band
+  and
+    O->>MK: what changed?
+    MK-->>O: market change + evidence IDs
+  end
+  O->>CF: classify (band, growth style)
+  CF-->>O: verdict, scores, evidence
+  O->>XP: explain
+  XP-->>O: pop-up title + chat detail
+  O-->>API: verdict + trace (with runtime names)
+  API-->>UI: render pop-up
+```
+
+Market and Classifier also **preload** on *Refresh market*, so on a click both steps are usually cache hits.
+
+## Design principles
+
+| Principle | Mechanism |
 |---|---|
-| Next.js frontend | Account, trade, pop-up, chatbot |
-| FastAPI backend | Gateway: signs and forwards every call to the Orchestrator agent |
-| AgentCore runtimes | Orchestrator, Intake, Market, Classifier and Explainer, each its own agent |
-| AWS Lambda | All numbers and scores, deterministic |
-| Amazon S3 | Market datasets and persona dataset |
-| Amazon Bedrock | Scores headline sentiment, writes the pop-up and chat explanation |
-| MCP connector | Receives the persona from your AI agent (planned) |
+| **Models never calculate** | Verdicts and every figure come from Lambda; agents return their tool's output, not the model's text |
+| **One entry point** | The gateway forwards every action to the Orchestrator, which routes by action to the owning agent |
+| **Validated language** | Generated text is rejected if it contains digits, predictions, advice or uncited evidence, and falls back to fixed wording |
+| **Reproducible data** | Market data is versioned in S3 and verified against a SHA-256 manifest on every load |
+| **Stateless gateway** | The "market refreshed" flag travels with each request; the server keeps no market state |
+| **Least privilege** | Separate IAM roles for the specialists and the Orchestrator, scoped to the exact S3 keys, Lambda and model they use |
 
-- Numbers come from Lambda, never from the LLM
-- Simulated only, no brokerage or real trades
+## Deployment
 
-See [Trade Check](Trade-Check-and-Sentiment) for the scoring and [Agents](Agents) for the five agents (Intake, Market, Classifier, Explainer, Orchestrator).
+| Piece | Detail |
+|---|---|
+| Region | `us-east-1` |
+| Agents | Five AgentCore code-upload runtimes (Python 3.12, ARM64), stack `portfolioguard-workshop-agentcore-agents` |
+| Calculations | Lambda `portfolioguard-workshop-financial-tools` (Python 3.12, ARM64, 512 MB, 120 s) |
+| Data | Private, encrypted, versioned S3 bucket: market data, starter dataset, investor records, agent packages |
+| Model | Amazon Nova Lite through the Bedrock Converse API |
+| Infrastructure as code | AWS SAM / CloudFormation, deployed through reviewed change sets |
 
 ## Status
-- Built: two datasets and refresh, trade check and sentiment scoring, holdings UI, chatbot, TFSA / RRSP accounts.
-- Not yet: connecting an external AI agent to produce the persona, account type changing the risk, the pop-up.
+
+- **Built and deployed:** gateway, five agents, Lambda, S3 data, persona-aware verdicts, preloading
+- **Not enabled:** the AgentCore observability dashboard (traces and token cost); the in-app execution trace works today
+
+See [Agents](Agents) for the agents in detail and [Trade Check](Trade-Check-and-Sentiment) for the scoring.

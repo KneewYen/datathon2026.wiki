@@ -1,57 +1,67 @@
 # Agents
 
-> **Your AI agent can trade. PortfolioGuard makes it show its work first.**
+> **Before you hit "sell", five agents check whether you are reacting to the market or to your own fear, and show you the proof.**
 
-## Agent Architecture
+Each agent is its own **Amazon Bedrock AgentCore runtime** built with the **Strands Agents SDK**. A model decides when to call the agent's tool, but the tool produces every figure, and an agent returns what its tool returned, never the model's text. If the model skips its tool, the agent still calls it.
 
-Each agent is its own **Amazon Bedrock AgentCore runtime** (Strands Agents SDK). The FastAPI backend only signs and forwards: **every call goes to the Orchestrator**, which sends it to the agent that owns it.
+## Routing
+
+The FastAPI gateway only signs and forwards. **Every call goes to the Orchestrator**, which sends it to the agent that owns it.
 
 ```mermaid
 flowchart TD
-  U[User / Frontend] --> BE["FastAPI gateway<br/>signs and forwards"]
-  EX["Your AI agent<br/>Claude · Muse · Dots"] -->|MCP connector| BE
-  BE -->|every call| O["Orchestrator<br/>AgentCore runtime"]
+  GW["FastAPI gateway"] -->|every call| O["Orchestrator"]
 
-  O -->|"trade check · chat about a trade"| IN
-  O -->|"investor + account actions"| IN
-  O -->|"sentiment questions"| CL
+  O -->|"trade check · trade question in chat"| P["Trade pipeline"]
+  O -->|"investor and account actions"| IN
+  O -->|"sentiment questions"| CF
   O -->|"scenario analysis · knowledge answers"| XP
   O -->|"preload on Refresh"| MK
-  O -->|"preload on Refresh"| CL
+  O -->|"preload on Refresh"| CF
 
-  IN["Intake<br/>AgentCore runtime"] <--> S3I[(S3 · investor record)]
-  MK["Market<br/>AgentCore runtime"] --> LA["AWS Lambda<br/>deterministic calculations"]
-  CL["Classifier<br/>AgentCore runtime"] --> LA
-  LA --> S3D[(S3 · market data v1)]
-  XP["Explainer<br/>AgentCore runtime"] --> BR["Amazon Bedrock"]
-  O --> BR
+  P --> IN & MK
+  IN["Intake"] --> CF["Classifier"]
+  MK["Market"] --> CF
+  CF --> XP["Explainer"]
 ```
 
-**Trade check:** Orchestrator → Intake and Market (in parallel) → Classifier → Explainer → pop-up, then chat.
+| Request | Goes to |
+|---|---|
+| `trade_check`, a trade question in chat | Intake and Market in parallel, then Classifier, then Explainer |
+| `set_investor`, `get_investor`, `clear_profile`, `accounts`, `delete_account`, `approve`, `reject`, account creation in chat | Intake |
+| `sentiment_ask` | Classifier |
+| `analysis`, knowledge answers (FAQ, macro) | Explainer |
+| `preload` | Market, then Classifier |
+| Chat | A model reads the message, then routes as above |
 
-**Chat:** a model reads the message. A trade question runs the trade check, an account request goes to Intake, anything else goes to the Explainer.
+## The five agents
 
-## Who owns what
+| Agent | Role | Tools |
+|---|---|---|
+| **Orchestrator** | Single entry point. Routes by action, runs the pipeline, passes evidence IDs between agents, records the execution trace. Does no calculation. | Bedrock (chat routing, tool calling), the four agents |
+| **Intake** | Turns who is asking into a **low, mid or high** risk persona and applies the account rules (an RRSP lowers the risk one step). Saves the selected investor to S3. | Persona presets, S3 investor record, Bedrock for free-text descriptions |
+| **Market** | Compares the two market snapshots and reports what changed: price move, volume, rebound, how many tickers fell together, the ticker's typical daily move. | Lambda over versioned S3 data |
+| **Classifier** | Labels the move **market-driven**, **company-driven** or **hype**, with scores, a sentiment label and the verdict. Adjusts for the risk band and for growth-style holdings. | Deterministic Lambda calculation; headline sentiment pre-scored by Bedrock |
+| **Explainer** | Writes the short pop-up warning and the full chat detail, citing only the Classifier's evidence IDs. | Bedrock Converse API with validation (no digits, no predictions, no advice, cited IDs must exist), Persona Fit |
 
-| Agent | Role | Owns | Tools |
-|---|---|---|---|
-| **Orchestrator** | Single entry point. Routes each call to the owning agent, passes evidence IDs along, records the execution trace. No calculation. | Routing, `preload`, `runtime` | Bedrock (chat routing and tool calling), the four agents below |
-| **Intake** | Turns who is asking into a low, mid or high persona and applies the account rules (RRSP lowers the risk). | `set_investor`, `get_investor`, `clear_profile`, `accounts`, `delete_account`, `approve`, `reject`, account-creation chat | Persona presets, the investor record in S3, Bedrock for a self-description |
-| **Market** | Compares the two market snapshots and reports what changed: price move, volume, how many tickers fell together. | Market comparison, `preload` | AWS Lambda over versioned S3 data |
-| **Classifier** | Labels the move market-driven or company-driven, with fundamental, emotion and hype scores and a sentiment label. Adjusts for the investor's risk band and for growth holdings. | Classification, `sentiment_ask`, `preload` | Deterministic Lambda calculation, headline sentiment pre-scored by Bedrock |
-| **Explainer** | Writes the pop-up warning, then the full detail in chat, citing only the Classifier's evidence IDs (no digits, output validated). | `analysis`, knowledge answers | Amazon Bedrock Converse API, Persona Fit |
+Runtime names: `portfolioguard_{orchestrator,intake,market,classifier,explainer}_workshop`.
 
 ## Preloading
 
-Some answers depend on nothing else, so the agents compute them ahead of time:
-- **Market and Classifier preload on Refresh market.** Market compares all tracked tickers in parallel. The Classifier scores buy and sell for the low, mid and high risk bands, because the verdict depends on the band, not on who is asking.
-- **On a click, Market runs in parallel with Intake.** Cached answers are marked "preloaded answer" in the trace.
-- Cached results are the Lambda's own output for the same inputs, kept for 10 minutes. They are never a guess.
+Answers that depend on nothing else are computed ahead of time:
+
+- **On Refresh market:** Market compares every tracked ticker in parallel; the Classifier then scores buy and sell for the low, mid and high risk bands (66 results for 11 tickers). The verdict depends on the band, not on who is asking, so it can be computed before anyone clicks.
+- **On a click:** Market runs in parallel with Intake, and cached answers are marked *preloaded answer* in the trace.
+- **Safety:** a cached result is the Lambda's own output for the exact same inputs, kept for 10 minutes. It is never a guess.
+
+A preloaded trade check takes about 11 s, against about 20 s cold. Most of the remainder is the two model calls.
 
 ## Seeing the trace
 
-Every step in the chat's "How I got this" and in the Buy/Sell pop-up's "AWS agents that ran" shows the AgentCore runtime that ran it (for example `portfolioguard_classifier_workshop`).
+Each step in the chat's *How I got this* and in the pop-up's *AWS agents that ran* shows the AgentCore runtime that executed it.
 
-> **Before you hit "sell", five agents check whether you're reacting to the market or to your own fear, and show you the proof.**
+## Why separate runtimes
 
-The system reads the market, not you. It helps you pause; you decide.
+Delegation is inspectable per agent, each has its own least-privilege role, and a failure or redeploy is contained to one agent.
+
+*The system reads the market, not you. It helps you pause; you decide.*
