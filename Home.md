@@ -17,7 +17,7 @@ Before you buy or sell, five cooperating AI agents check whether you are reactin
 | **1 · Connect** | Your own AI agent (Claude, Muse, Dots) sends a low, mid or high risk persona through an MCP connector | MCP server → Intake agent |
 | **2 · Adapt** | The account type adjusts it: an RRSP lowers the risk one step | Intake agent |
 | **3 · Compare** | Two market snapshots, before and after the refresh, show exactly what moved | Market agent → Lambda over S3 |
-| **4 · Classify** | The move is scored company-driven, market-driven or hype, relative to that stock's normal swing and your profile | Classifier agent → Lambda |
+| **4 · Classify** | The move is scored company-driven, market-driven or hype, relative to that stock's normal swing, your profile and how big the position is in your portfolio | Classifier agent → Lambda |
 | **5 · Warn** | A pop-up gives the short verdict before you act; the chat holds the full evidence | Explainer agent → Bedrock |
 
 ## Explore
@@ -39,7 +39,7 @@ Before you buy or sell, five cooperating AI agents check whether you are reactin
 |---|---|
 | Five agents on Amazon Bedrock AgentCore (Orchestrator, Intake, Market, Classifier, Explainer) | Deployed, `us-east-1` |
 | Deterministic calculations (AWS Lambda over versioned S3 data) | Deployed |
-| Persona-aware, volatility-aware verdicts | Built and deployed |
+| Persona-aware, volatility-aware, position-size-aware verdicts (`trade-guard-v4`) | Built and deployed (Lambda); agent package rebuild pending |
 | Dashboard: Holdings pop-up, chat, execution trace with AWS runtime names | Built |
 | Connect Claude (remote MCP server) | Built; see [Technologies](Technologies#connecting-your-ai-agent) |
 | AgentCore observability dashboard (traces, token cost) | Not enabled yet |

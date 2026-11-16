@@ -73,6 +73,12 @@ For a **sell**, the profile softens how a market-driven drop is read:
 
 Selling a growth stock does not fit a short-horizon, capital-preservation plan, so it is a reasoned decision, not fear. Buys keep the data's own reading.
 
+## 6 · Position size
+
+A sell of a big holding is a big decision, so it must clear a higher bar before it is called reasoned. From **25% of the portfolio**, the Classifier lowers `net` by **0.10**, rising linearly to **0.25 at 50%** (formula `trade-guard-v4`). It applies to sells only, and the holding's weight is shown as the evidence item `position_weight`.
+
+Amira, the high-risk persona, deliberately holds only three stocks: NVDA about 42%, SHOP.TO about 28% and QQQ about 24%. Selling NVDA after a fear-driven drop lowers `net` by about 0.20, the pop-up says the position is a large share of her portfolio and suggests trimming in small steps, and the stance is **careful**. A sale backed by company-specific evidence (ENB.TO) still reads as reasoned. Buying more of a holding that is already 25% or more of the portfolio also adds a concentration note.
+
 ### Example on the simulated data (selling after the refresh)
 
 | Ticker | Move | × typical day | Robert (low) | Mateo (mid) | Amira (high) |
